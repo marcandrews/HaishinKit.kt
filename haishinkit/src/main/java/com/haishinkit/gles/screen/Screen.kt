@@ -133,6 +133,11 @@ internal class Screen(
     override fun startRunning() {
         if (isRunning.get()) return
         isRunning.set(true)
+        // REPRO: simulate a loaded cold start so any
+        // preview/encoder PixelTransform attaches before this context
+        // exists — the EGL-share race that blacks the scene forever.
+        android.util.Log.w("Screen", "REPRO: delaying screen EGL open by 3s")
+        Thread.sleep(3_000)
         graphicsContext.open(null)
         graphicsContext.makeCurrent(null)
         choreographer = Choreographer.getInstance()

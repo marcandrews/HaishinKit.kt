@@ -20,6 +20,15 @@ internal class GraphicsContext {
     private var surface: EGLSurface = EGL14.EGL_NO_SURFACE
 
     fun open(shareGraphicsContext: GraphicsContext?) {
+        // REPRO: the race's smoking gun — a sharer was
+        // requested but its context doesn't exist yet, so the ?: below
+        // silently creates an UNSHARED context and the consumer renders
+        // the screen's texture as black forever.
+        if (shareGraphicsContext != null &&
+            shareGraphicsContext.context == EGL14.EGL_NO_CONTEXT
+        ) {
+            Log.w(TAG, "REPRO: share race LOST — sharer has no EGLContext yet; creating unshared context")
+        }
         display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
 
         if (display === EGL14.EGL_NO_DISPLAY) {
